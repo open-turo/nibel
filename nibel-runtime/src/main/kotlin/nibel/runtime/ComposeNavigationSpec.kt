@@ -1,6 +1,9 @@
 package nibel.runtime
 
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.runtime.Composable
 import androidx.navigation.NavArgument
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.compose.ComposeNavigator
 
@@ -32,9 +35,7 @@ open class ComposeNavigationSpec : ComposeSpec<ComposeNavigationContext> {
 
             val destination = ComposeNavigator.Destination(
                 navigator = navigator,
-                content = {
-                    ScreenContent(it) { entry.ComposableEntry() }
-                },
+                content = entryDestinationContent(entry),
             )
 
             if (entry.args != null) {
@@ -54,4 +55,15 @@ open class ComposeNavigationSpec : ComposeSpec<ComposeNavigationContext> {
 
         internalNavController.navigate(route)
     }
+}
+
+/**
+ * Content of the destination of a composable [entry]. Created in one place for every destination,
+ * so the composition, and therefore the saved state of the screen, is the same whether the
+ * destination was added on navigation or registered again after the activity is recreated.
+ */
+internal fun entryDestinationContent(
+    entry: ComposableEntry<*>,
+): @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit = {
+    ScreenContent(it) { entry.ComposableEntry() }
 }
