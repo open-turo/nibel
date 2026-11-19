@@ -20,6 +20,7 @@ import nibel.runtime.ComposeNavigationSpec
 import nibel.runtime.FragmentEntry
 import nibel.runtime.FragmentSpec
 import nibel.runtime.FragmentTransactionSpec
+import nibel.runtime.NavigationController
 import nibel.runtime.NibelNavigationController
 import nibel.runtime.ResultEntry
 import nibel.runtime.prepareFragment
@@ -451,6 +452,97 @@ class NavigateForResultTest {
 
     // endregion
 
+    // region Repeated calls from the same screen, for example a double tap (review fixes)
+
+    @Test
+    fun repeatedResultInAChainReachesOnlyItsOwnCaller() {
+        showComposeCaller()
+        openComposePicker()
+        val top = openChainedPicker()
+
+        onUi {
+            top.setResultAndNavigateBack(a)
+            top.setResultAndNavigateBack(b)
+        }
+
+        assertShown("Test picker")
+        assertEquals(listOf(a), TestHost.pickerResults)
+        assertEquals(emptyList<TestResult?>(), TestHost.callerResults)
+    }
+
+    @Test
+    fun repeatedResultDuringTheExitAnimationReachesOnlyItsOwnCaller() {
+        showComposeCaller()
+        openComposePicker()
+        val top = openChainedPicker()
+
+        composeRule.mainClock.autoAdvance = false
+        onUi { top.setResultAndNavigateBack(a) }
+        composeRule.mainClock.advanceTimeByFrame()
+        onUi { top.setResultAndNavigateBack(b) }
+        composeRule.mainClock.autoAdvance = true
+
+        assertShown("Test picker")
+        assertEquals(listOf(a), TestHost.pickerResults)
+        assertEquals(emptyList<TestResult?>(), TestHost.callerResults)
+    }
+
+    @Test
+    fun repeatedResultInAChainWithAnotherResultTypeDoesNotFail() {
+        show(TestOtherCallerScreenEntry.newInstance().fragment)
+        assertShown("Test other caller")
+        onUi {
+            TestHost.callerNavigator.navigateForResult(
+                ResultEntry<OtherResult>(TestPickerScreenEntry.newInstance()),
+                TestHost.otherCallerLauncher,
+            )
+        }
+        assertShown("Test picker")
+        val top = openChainedPicker()
+
+        onUi {
+            top.setResultAndNavigateBack(a)
+            top.setResultAndNavigateBack(b)
+        }
+
+        assertShown("Test picker")
+        assertEquals(listOf(a), TestHost.pickerResults)
+        assertEquals(emptyList<OtherResult?>(), TestHost.otherCallerResults)
+    }
+
+    @Test
+    fun repeatedCancelOnAScreenOpenedWithoutAResultNavigatesBackOnce() {
+        showComposeCaller()
+        onUi { TestHost.callerNavigator.navigateTo(TestPickerScreenEntry.newInstance()) }
+        assertShown("Test picker")
+        val top = TestHost.pickerNavigator
+
+        onUi {
+            top.cancelResultAndNavigateBack()
+            top.cancelResultAndNavigateBack()
+        }
+
+        assertShown("Test caller")
+        assertEquals(emptyList<TestResult?>(), TestHost.callerResults)
+    }
+
+    @Test
+    fun repeatedResultFromAFragmentHostedScreenIsDeliveredOnce() {
+        showFragmentCaller("first")
+        openFragmentPickerFrom("first")
+        val top = TestHost.pickerNavigator
+
+        onUi {
+            top.setResultAndNavigateBack(a)
+            top.setResultAndNavigateBack(b)
+        }
+
+        assertViewShown("Test fragment caller first")
+        assertEquals(listOf(a), TestHost.fragmentCallerResults["first"])
+    }
+
+    // endregion
+
     private fun showComposeCaller() {
         show(TestCallerScreenEntry.newInstance().fragment)
         assertShown("Test caller")
@@ -469,6 +561,18 @@ class NavigateForResultTest {
             )
         }
         assertShown("Test picker")
+    }
+
+    /** Opens a second picker for a result from the shown picker, and returns its navigator. */
+    private fun openChainedPicker(): NavigationController {
+        onUi {
+            TestHost.pickerNavigator.navigateForResult(
+                ResultEntry(TestPickerScreenEntry.newInstance()),
+                TestHost.pickerLauncher,
+            )
+        }
+        idle()
+        return TestHost.pickerNavigator
     }
 
     private fun openFragmentPickerFrom(callerName: String) {

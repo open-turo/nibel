@@ -31,12 +31,14 @@ data class OtherResult(val value: String) : Parcelable
 object TestHost {
     lateinit var callerNavigator: NavigationController
     lateinit var callerLauncher: ResultLauncher<TestResult>
+    lateinit var otherCallerLauncher: ResultLauncher<OtherResult>
     lateinit var pickerNavigator: NavigationController
     lateinit var pickerLauncher: ResultLauncher<TestResult>
     var plainPicker: TestPlainPickerFragment? = null
     val fragmentCallers = mutableMapOf<String, TestFragmentCaller>()
 
     val callerResults = mutableListOf<TestResult?>()
+    val otherCallerResults = mutableListOf<OtherResult?>()
     val pickerResults = mutableListOf<TestResult?>()
     val fragmentCallerResults = mutableMapOf<String, MutableList<TestResult?>>()
 
@@ -44,6 +46,7 @@ object TestHost {
         plainPicker = null
         fragmentCallers.clear()
         callerResults.clear()
+        otherCallerResults.clear()
         pickerResults.clear()
         fragmentCallerResults.clear()
     }
@@ -59,6 +62,18 @@ fun TestCallerScreen(navigator: NavigationController) {
         TestHost.callerLauncher = launcher
     }
     Text("Test caller")
+}
+
+/** Compose caller that expects [OtherResult], hosted in a fragment. */
+@UiEntry(type = ImplementationType.Fragment)
+@Composable
+fun TestOtherCallerScreen(navigator: NavigationController) {
+    val launcher = rememberResultLauncher<OtherResult> { TestHost.otherCallerResults += it }
+    SideEffect {
+        TestHost.callerNavigator = navigator
+        TestHost.otherCallerLauncher = launcher
+    }
+    Text("Test other caller")
 }
 
 /** Compose picker, which can itself open screens for a result. */
