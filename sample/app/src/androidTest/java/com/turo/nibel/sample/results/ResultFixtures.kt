@@ -6,9 +6,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.fragment.app.Fragment
 import kotlinx.parcelize.Parcelize
 import nibel.annotations.ImplementationType
@@ -36,6 +40,7 @@ object TestHost {
     lateinit var pickerLauncher: ResultLauncher<TestResult>
     var plainPicker: TestPlainPickerFragment? = null
     val fragmentCallers = mutableMapOf<String, TestFragmentCaller>()
+    var interceptBack by mutableStateOf(false)
 
     val callerResults = mutableListOf<TestResult?>()
     val otherCallerResults = mutableListOf<OtherResult?>()
@@ -44,6 +49,7 @@ object TestHost {
 
     fun reset() {
         plainPicker = null
+        interceptBack = false
         fragmentCallers.clear()
         callerResults.clear()
         otherCallerResults.clear()
@@ -86,6 +92,15 @@ fun TestPickerScreen(navigator: NavigationController) {
         TestHost.pickerLauncher = launcher
     }
     Text("Test picker")
+}
+
+/** Compose picker that intercepts the next back, for example to confirm discarding changes. */
+@UiEntry(type = ImplementationType.Composable)
+@Composable
+fun TestGuardedPickerScreen(navigator: NavigationController) {
+    BackHandler(enabled = TestHost.interceptBack) { TestHost.interceptBack = false }
+    SideEffect { TestHost.pickerNavigator = navigator }
+    Text("Test guarded picker")
 }
 
 /** Compose picker implemented as a fragment, for fragment callers. */

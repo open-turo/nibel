@@ -1,8 +1,10 @@
 package nibel.runtime
 
 import android.os.Parcelable
+import android.util.Log
 import androidx.activity.OnBackPressedDispatcher
 import androidx.fragment.app.FragmentManager
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import nibel.annotations.DestinationWithResult
@@ -121,18 +123,55 @@ open class NibelNavigationController(
     }
 
     override fun setResultAndNavigateBack(result: Parcelable) {
-        sendResult(result)
-        navigateBack()
+        if (sendResult(result)) navigateBack()
     }
 
     override fun cancelResultAndNavigateBack() {
-        sendResult(null)
-        navigateBack()
+        if (sendResult(null)) navigateBack()
     }
 
-    private fun sendResult(result: Parcelable?) {
-        val target = ResultTarget.from(internalNavController.currentBackStackEntry?.savedStateHandle) ?: return
-        fragmentManager.sendResult(target, result)
+    /**
+     * Sends [result] to the caller of this controller's screen, and returns whether the screen
+     * should navigate back. A screen returns only while it's still shown: later calls, for example
+     * from a double tap or during the exit animation, are ignored, so they can't reach the caller
+     * of the screen below.
+     */
+    private fun sendResult(result: Parcelable?): Boolean {
+        val screen = screenEntry.takeUnless { sharedByScreens }
+        if (screen != null && !screen.isShown()) {
+            Log.w(TAG, "Ignored a result from '${screen.destination.route}', which is no longer shown.")
+            return false
+        }
+        val entry = screen ?: internalNavController.currentBackStackEntry
+        ResultTarget.from(entry?.savedStateHandle)?.let { fragmentManager.sendResult(it, result) }
+        return true
+    }
+
+    /**
+     * Whether this entry is still on top of a `NavHost` that is still shown. A popped compose
+     * screen is no longer on top, and the `NavHost` of a popped fragment stops with it, even while
+     * the fragment animates out. The entry doesn't need to be resumed: a screen can return while it
+     * animates in, or from an activity result.
+     */
+    private fun NavBackStackEntry.isShown(): Boolean =
+        internalNavController.currentBackStackEntry?.id == id &&
+            lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+    /** The back stack entry of the screen this controller was created for, if any. */
+    private var screenEntry: NavBackStackEntry? = null
+
+    /** Whether a delegate handed this controller to more than one screen. */
+    private var sharedByScreens = false
+
+    /**
+     * Binds this controller to the screen of [entry]. A controller that a delegate hands to several
+     * screens isn't bound to any, and returns from the entry on top, as before. An entry that
+     * replaces the bound one with the same id, for example with `launchSingleTop`, is the same
+     * screen.
+     */
+    internal fun bindTo(entry: NavBackStackEntry) {
+        if (screenEntry != null && screenEntry?.id != entry.id) sharedByScreens = true
+        screenEntry = entry
     }
 
     private fun NavBackStackEntry.isFor(entry: ComposableEntry<*>): Boolean {
@@ -140,3 +179,5 @@ open class NibelNavigationController(
         return route == entry.name || route.startsWith("${entry.name}/")
     }
 }
+
+private const val TAG = "Nibel"

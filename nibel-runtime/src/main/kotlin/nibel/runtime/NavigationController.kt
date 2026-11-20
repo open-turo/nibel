@@ -77,7 +77,8 @@ abstract class NavigationController(
 
     /**
      * Sends [result] to the caller of the current screen and navigates back. If the screen wasn't
-     * opened for a result, only navigates back.
+     * opened for a result, only navigates back. Calls made once the screen was closed, for example
+     * a second tap while it animates out, are ignored.
      *
      * @throws IllegalArgumentException if [result] isn't of the type the caller expects.
      */
@@ -85,7 +86,8 @@ abstract class NavigationController(
 
     /**
      * Sends a `null` result to the caller of the current screen and navigates back. If the screen
-     * wasn't opened for a result, only navigates back.
+     * wasn't opened for a result, only navigates back. Calls made once the screen was closed are
+     * ignored.
      */
     open fun cancelResultAndNavigateBack(): Unit = resultsNotSupported()
 

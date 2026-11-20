@@ -5,6 +5,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
@@ -51,14 +52,22 @@ open class ComposeNavigationDelegate : NavigationDelegate<NavigationControllerAr
             init = { ExploredEntriesRegistry() },
         )
 
-        val navController = rememberNavigationController(
-            NavigationControllerArgs(
-                internalNavController = internalNavController,
-                exploredEntries = exploredEntries,
-            ),
+        val controllerArgs = NavigationControllerArgs(
+            internalNavController = internalNavController,
+            exploredEntries = exploredEntries,
         )
+        // Each screen gets its own controller, created with the composition locals of the NavHost
+        // rather than of the screen's entry, as when the NavHost had a single controller.
+        val hostLocals = currentCompositionLocalContext
+        val rememberScreenController: @Composable () -> NavigationController = remember(controllerArgs, hostLocals) {
+            {
+                var controller: NavigationController? = null
+                CompositionLocalProvider(hostLocals) { controller = rememberNavigationController(controllerArgs) }
+                checkNotNull(controller)
+            }
+        }
 
-        CompositionLocalProvider(LocalNavigationController provides navController) {
+        CompositionLocalProvider(LocalScreenNavigationController provides rememberScreenController) {
             NavHost(internalNavController, startDestination = ROOT_ROUTE) {
                 registerComposable(
                     name = ROOT_ROUTE,
@@ -70,10 +79,7 @@ open class ComposeNavigationDelegate : NavigationDelegate<NavigationControllerAr
                         rootResultTarget?.writeTo(it.savedStateHandle)
                         onDispose {}
                     }
-                    val args = it.arguments?.getNibelArgs<Parcelable>()
-                    CompositionLocalProvider(LocalArgs provides args) {
-                        content()
-                    }
+                    ScreenContent(it, content)
                 }
                 for (entry in exploredEntries) {
                     registerComposable(
@@ -81,10 +87,7 @@ open class ComposeNavigationDelegate : NavigationDelegate<NavigationControllerAr
                         argsType = entry.args?.javaClass,
                         defaultArgs = null,
                     ) {
-                        val args = it.arguments?.getNibelArgs<Parcelable>()
-                        CompositionLocalProvider(LocalArgs provides args) {
-                            entry.ComposableEntry()
-                        }
+                        ScreenContent(it) { entry.ComposableEntry() }
                     }
                 }
             }

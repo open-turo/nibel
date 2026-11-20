@@ -65,6 +65,12 @@ sequenceDiagram
 
 Each request has a key. For fragment entries it is written into the fragment's arguments before the transaction. For compose entries it is written into the new `NavBackStackEntry`'s `SavedStateHandle` right after navigating. `ComposableFragment` hands its key to its root route's entry. When a screen sets a result, the controller reads the key of `internalNavController.currentBackStackEntry`. Chained requests can't overwrite each other because each screen carries its own key. That bug crashed PR #38.
 
+Each screen in a Nibel `NavHost` gets its own controller, created with the delegate's `rememberNavigationController` so that subclasses keep working, and bound to the screen's entry. A result call reads the key of that entry, and is ignored once the screen was closed: when the entry is no longer on top of its `NavHost`, or the entry is no longer started, as when its fragment is popped, even while the fragment animates out. Without this, a second call from the same screen, for example a double tap or a tap during the exit animation, read the entry below once the first call popped the screen, so the result reached the wrong caller or failed its type check.
+
+We tried two other rules. Remembering that the screen returned blocked a screen whose `BackHandler` intercepted the first call from ever returning. Ignoring calls while the entry isn't resumed, like `dropUnlessResumed`, dropped valid calls while the screen animates in, when the entry is only started, and from activity results, which arrive before the screen resumes. `dropUnlessResumed` suits click handlers in the app, but not an API that any code can call.
+
+A controller that a custom delegate hands to several screens isn't bound, and reads the entry on top as before. So is a controller that a delegate wraps in another `NavigationController`. Delegates now create a controller per screen rather than per `NavHost`, so work they do in `rememberNavigationController` runs once per screen. It still runs with the composition locals of the `NavHost`, so a delegate that reads its lifecycle or view model store owner there gets the same owners as before.
+
 If the current entry after navigating isn't the requested one (a custom `ComposeSpec` that navigates differently), `navigateForResult` throws instead of attaching the key to the wrong screen.
 
 Every direction uses the same store, so callers and opened screens only need to agree on the key:

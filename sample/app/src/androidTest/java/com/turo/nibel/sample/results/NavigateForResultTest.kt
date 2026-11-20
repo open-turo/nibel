@@ -541,6 +541,68 @@ class NavigateForResultTest {
         assertEquals(listOf(a), TestHost.fragmentCallerResults["first"])
     }
 
+    @Test
+    fun repeatedResultFromAFragmentHostedScreenDuringItsExitAnimationIsDeliveredOnce() {
+        showFragmentCaller("first")
+        openFragmentPickerFrom("first", popExitAnimation = android.R.animator.fade_out)
+        val top = TestHost.pickerNavigator
+
+        onUi {
+            top.setResultAndNavigateBack(a)
+            // The popped picker fragment is still animating out.
+            top.setResultAndNavigateBack(b)
+        }
+
+        assertViewShown("Test fragment caller first")
+        assertEquals(listOf(a), TestHost.fragmentCallerResults["first"])
+    }
+
+    @Test
+    fun resultCallAfterAnInterceptedBackNavigatesBack() {
+        showComposeCaller()
+        onUi {
+            TestHost.interceptBack = true
+            TestHost.callerNavigator.navigateForResult(
+                ResultEntry(TestGuardedPickerScreenEntry.newInstance()),
+                TestHost.callerLauncher,
+            )
+        }
+        assertShown("Test guarded picker")
+        val top = TestHost.pickerNavigator
+
+        onUi { top.cancelResultAndNavigateBack() }
+        assertShown("Test guarded picker")
+        onUi { top.setResultAndNavigateBack(a) }
+
+        assertShown("Test caller")
+        // The caller was paused, so the mailbox kept only the last result.
+        assertEquals(listOf(a), TestHost.callerResults)
+    }
+
+    @Test
+    fun resultDuringTheEnterAnimationIsDelivered() {
+        showComposeCaller()
+
+        composeRule.mainClock.autoAdvance = false
+        onUi {
+            TestHost.callerNavigator.navigateForResult(
+                ResultEntry(TestPickerScreenEntry.newInstance()),
+                TestHost.callerLauncher,
+            )
+        }
+        composeRule.mainClock.advanceTimeBy(100)
+        onUi {
+            val picker = TestHost.pickerNavigator as NibelNavigationController
+            // The picker is still animating in, so its entry isn't resumed yet.
+            assertEquals(Lifecycle.State.STARTED, picker.internalNavController.currentBackStackEntry?.lifecycle?.currentState)
+            picker.setResultAndNavigateBack(a)
+        }
+        composeRule.mainClock.autoAdvance = true
+
+        assertShown("Test caller")
+        assertEquals(listOf(a), TestHost.callerResults)
+    }
+
     // endregion
 
     private fun showComposeCaller() {
@@ -575,11 +637,12 @@ class NavigateForResultTest {
         return TestHost.pickerNavigator
     }
 
-    private fun openFragmentPickerFrom(callerName: String) {
+    private fun openFragmentPickerFrom(callerName: String, popExitAnimation: Int = 0) {
         onUi {
             val caller = TestHost.fragmentCallers.getValue(callerName)
             val picker = caller.launcher.prepareFragment(ResultEntry(TestFragmentPickerScreenEntry.newInstance()))
             composeRule.activity.supportFragmentManager.commit {
+                setCustomAnimations(0, 0, 0, popExitAnimation)
                 replace(android.R.id.content, picker)
                 addToBackStack(null)
             }

@@ -41,6 +41,11 @@
 - [x] 5.1 Run `./gradlew detekt lintDebug assembleDebug tests:test apiCheck :sample:app:connectedDebugAndroidTest` and `/journey` (all journeys), and verify everything passes.
 - [x] 5.2 Reorganize the branch history into reviewable conventional commits (scaffolding, runtime, codegen, sample and docs), and verify each commit builds and passes pre-commit.
 
+## 6. Review fixes
+
+- [x] 6.1 Add instrumentation tests showing that a repeated result call from the same screen reaches only its own caller and closes only that screen (chain, exit animation, another result type, fragment-hosted), and verify they fail before the fix.
+- [x] 6.2 Give each screen its own controller bound to its entry, ignore result calls once the entry is no longer on top or no longer started, and verify all instrumentation tests pass, including a fragment-hosted screen that animates out, a screen whose back handler intercepted the first call, and a result sent while the screen animates in.
+
 ## Workflow follow-up
 
 - Open the PR for review once the user approves.

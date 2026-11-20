@@ -320,6 +320,8 @@ navigator.cancelResultAndNavigateBack() // the caller receives null
 
 The caller also receives `null` when the screen is closed any other way, for example with the system back button or the predictive back gesture. A screen that wasn't opened for a result can call the same functions: they only navigate back.
 
+Calls made once the screen was closed, for example a second tap while it animates out, are ignored, so they can't reach the caller of the screen below. This needs each screen to get its own `NibelNavigationController` from the navigation delegate, as the default delegate does. A controller that a custom delegate shares between screens, or wraps in another `NavigationController`, returns from the screen on top when it's called.
+
 ### Multi-module results
 
 A destination declares the result type of its screen with `DestinationWithResult`, combined with `DestinationWithNoArgs` or `DestinationWithArgs`.

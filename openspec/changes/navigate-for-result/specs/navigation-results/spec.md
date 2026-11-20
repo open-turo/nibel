@@ -70,6 +70,21 @@ A screen opened for a result SHALL be able to send a result to its caller and na
 - **WHEN** an opened screen sets a result whose type isn't the type it was opened for
 - **THEN** the call fails with an error naming the expected and actual types, and nothing is delivered
 
+#### Scenario: Repeated result call
+
+- **WHEN** a compose screen opened for a result calls `setResultAndNavigateBack` or `cancelResultAndNavigateBack` again before it's gone, for example from a double tap or during its exit animation
+- **THEN** only the first call is delivered, only that screen is closed, and the screen below receives nothing
+
+#### Scenario: Result call after back was intercepted
+
+- **WHEN** a screen's back handler intercepts its result call, and the screen calls again later
+- **THEN** the screen navigates back
+
+#### Scenario: Result while the screen animates in
+
+- **WHEN** a compose screen opened for a result sets result `X` before its enter animation ends
+- **THEN** the caller is shown again and its callback is invoked once with `X`
+
 ### Requirement: Cancellation delivers a null result
 
 The caller's callback SHALL be invoked with `null` when the opened screen is closed without a result: by an explicit cancel, by system or predictive back, or by any other navigation that removes it from the back stack.
