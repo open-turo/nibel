@@ -1,7 +1,5 @@
 package nibel.runtime
 
-import android.os.Parcelable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigation.NavArgument
 import androidx.navigation.NavController
 import androidx.navigation.compose.ComposeNavigator
@@ -35,10 +33,7 @@ open class ComposeNavigationSpec : ComposeSpec<ComposeNavigationContext> {
             val destination = ComposeNavigator.Destination(
                 navigator = navigator,
                 content = {
-                    val args = it.arguments?.getNibelArgs<Parcelable>()
-                    CompositionLocalProvider(LocalArgs provides args) {
-                        entry.ComposableEntry()
-                    }
+                    ScreenContent(it) { entry.ComposableEntry() }
                 },
             )
 
