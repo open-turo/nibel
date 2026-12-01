@@ -82,7 +82,10 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_artifactoryUsername: ${{ secrets.ARTIFACTORY_USERNAME }}
           ORG_GRADLE_PROJECT_artifactoryAuthToken: ${{ secrets.ARTIFACTORY_PASSWORD }}
-          # Maven Central publishing credentials
+          # Prereleases are published as -SNAPSHOT versions, which go to the Central Portal
+          # snapshot repository and are never released on Maven Central.
+          ORG_GRADLE_PROJECT_nibelPublishToMavenCentral: "true"
+          # The Central Portal token is stored as ARTIFACTORY_*.
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.ARTIFACTORY_USERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.ARTIFACTORY_PASSWORD }}
           # GPG signing

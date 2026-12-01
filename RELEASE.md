@@ -35,6 +35,22 @@ The release workflow (`.github/workflows/release.yaml`) consists of three jobs:
   - `fix:` → patch version bump
   - `BREAKING CHANGE:` → major version bump
 
+## Prereleases
+
+Adding the `prerelease` label to a pull request publishes a prerelease of it for testing. Prereleases are published as snapshots, for example `3.2.0-pr-77.240.1.1-SNAPSHOT`, to the Central Portal snapshot repository. They are never released on Maven Central, and the snapshot repository removes them after a while.
+
+To try a prerelease, add the snapshot repository to the consuming build:
+
+```kotlin
+repositories {
+    maven("https://central.sonatype.com/repository/maven-snapshots/") {
+        mavenContent { snapshotsOnly() }
+    }
+}
+```
+
+Snapshots must be enabled for the `com.openturo` namespace in the Central Portal.
+
 ## Manual Release (if needed)
 
 To trigger a manual release:
