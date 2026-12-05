@@ -3,6 +3,7 @@
 package nibel.runtime
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import nibel.annotations.DestinationWithArgs
 import nibel.annotations.ExternalDestination
 import nibel.annotations.ImplementationType
@@ -137,8 +138,14 @@ object Nibel {
                     "@UiExternalEntry(ImplementationType.Composable).",
             )
         val rootArgs = (destination as? DestinationWithArgs<*>)?.args
-        NavigationDelegate.Content(rootArgs = rootArgs) {
-            entry.ComposableContent()
+        // An embedded screen isn't opened for a result and doesn't close the fragment around it.
+        CompositionLocalProvider(
+            LocalRootResultTarget provides null,
+            LocalHostFragment provides null,
+        ) {
+            NavigationDelegate.Content(rootArgs = rootArgs) {
+                entry.ComposableContent()
+            }
         }
     }
 

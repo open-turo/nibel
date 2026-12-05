@@ -1,0 +1,23 @@
+<journey name="Result from a picker added over a caller that handles back">
+  <description>
+    A compose caller opens a fragment picker over itself, without replacing it, while the caller
+    handles back itself. Picking and cancelling close the picker, and the caller never gets the
+    back.
+  </description>
+  <actions>
+    <action>Tap "Results Demo (type.fragment, internal)"</action>
+    <action>Verify that "Results Demo", "Last result: none" and "Caller back presses: 0" are shown</action>
+    <action>Tap "Caller handles back: off"</action>
+    <action>Verify that "Caller handles back: on" is shown</action>
+    <action>Tap "Pick color over this screen"</action>
+    <action>Verify that "Color Picker (type.fragment)" is shown</action>
+    <action>Tap "Pick Red"</action>
+    <action>Verify that "Color Picker (type.fragment)" isn't shown, and that "Last result: Red" and "Caller back presses: 0" are shown</action>
+    <action>Tap "Pick color over this screen"</action>
+    <action>Verify that "Color Picker (type.fragment)" is shown</action>
+    <action>Tap "Cancel"</action>
+    <action>Verify that "Color Picker (type.fragment)" isn't shown, and that "Last result: cancelled" and "Caller back presses: 0" are shown</action>
+    <action>Press the system back button</action>
+    <action>Verify that "Results Demo" and "Caller back presses: 1" are shown</action>
+  </actions>
+</journey>
