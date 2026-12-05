@@ -3,6 +3,7 @@ package nibel.runtime
 import android.os.Parcelable
 import android.util.Log
 import androidx.activity.OnBackPressedDispatcher
+import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
@@ -123,11 +124,11 @@ open class NibelNavigationController(
     }
 
     override fun setResultAndNavigateBack(result: Parcelable) {
-        if (sendResult(result)) navigateBack()
+        if (sendResult(result)) closeScreen()
     }
 
     override fun cancelResultAndNavigateBack() {
-        if (sendResult(null)) navigateBack()
+        if (sendResult(null)) closeScreen()
     }
 
     /**
@@ -138,6 +139,10 @@ open class NibelNavigationController(
      */
     private fun sendResult(result: Parcelable?): Boolean {
         val screen = screenEntry.takeUnless { sharedByScreens }
+        if (closing) {
+            Log.w(TAG, "Ignored a result from a screen that is already closing.")
+            return false
+        }
         if (screen != null && !screen.isShown()) {
             Log.w(TAG, "Ignored a result from '${screen.destination.route}', which is no longer shown.")
             return false
@@ -146,6 +151,53 @@ open class NibelNavigationController(
         ResultTarget.from(entry?.savedStateHandle)?.let { fragmentManager.sendResult(it, result) }
         return true
     }
+
+    /**
+     * Closes this controller's screen after it returned.
+     *
+     * The root screen of a fragment added over a caller that is still started pops the fragment's
+     * back stack entry itself. The back dispatcher, which [navigateBack] uses, would reach the
+     * started caller first if it handles back itself, and the screen would stay open. Every other
+     * screen navigates back with [navigateBack], so its own back handling still runs.
+     *
+     * Override it to close differently, for example to finish an activity that hosts the screen.
+     */
+    protected open fun closeScreen() {
+        val host = hostFragment?.takeIf {
+            !sharedByScreens && screenEntry?.isRoot() == true &&
+                it.isOnTopOfItsContainer() && it.coversAStartedFragment()
+        }
+        if (host != null) {
+            // Not popped right away: a return can be forwarded from a result callback that runs
+            // while the fragment manager is executing transactions.
+            closing = true
+            host.parentFragmentManager.popBackStack()
+        } else {
+            navigateBack()
+        }
+    }
+
+    /**
+     * Whether this fragment is the last one shown in its container and its manager can pop its last
+     * back stack entry now. Like the back dispatcher, the pop reverses the last entry, which is the
+     * one that showed this fragment when the fragment was opened with a back stack entry.
+     */
+    private fun Fragment.isOnTopOfItsContainer(): Boolean {
+        if (!isAdded) return false
+        val manager = parentFragmentManager
+        return manager.backStackEntryCount > 0 && !manager.isStateSaved && manager.findFragmentById(id) === this
+    }
+
+    /**
+     * Whether another fragment of this fragment's manager is still shown and started: a caller this
+     * fragment was added over, rather than one it replaced, whose back handling can take back first.
+     */
+    private fun Fragment.coversAStartedFragment(): Boolean = parentFragmentManager.fragments.any { other ->
+        other !== this && !other.isHidden && other.view != null &&
+            other.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+    }
+
+    private fun NavBackStackEntry.isRoot(): Boolean = destination.id == internalNavController.graph.startDestinationId
 
     /**
      * Whether this entry is still on top of a `NavHost` that is still shown. A popped compose
@@ -163,15 +215,25 @@ open class NibelNavigationController(
     /** Whether a delegate handed this controller to more than one screen. */
     private var sharedByScreens = false
 
+    /** The fragment that hosts the `NavHost` of this controller's screen, if any. */
+    private var hostFragment: Fragment? = null
+
+    /**
+     * Whether [closeScreen] popped the host fragment. The pop runs later, and until then the screen
+     * is still shown, so this keeps a second return from popping the caller as well.
+     */
+    private var closing = false
+
     /**
      * Binds this controller to the screen of [entry]. A controller that a delegate hands to several
      * screens isn't bound to any, and returns from the entry on top, as before. An entry that
      * replaces the bound one with the same id, for example with `launchSingleTop`, is the same
      * screen.
      */
-    internal fun bindTo(entry: NavBackStackEntry) {
+    internal fun bindTo(entry: NavBackStackEntry, hostFragment: Fragment? = null) {
         if (screenEntry != null && screenEntry?.id != entry.id) sharedByScreens = true
         screenEntry = entry
+        this.hostFragment = hostFragment
     }
 
     private fun NavBackStackEntry.isFor(entry: ComposableEntry<*>): Boolean {
