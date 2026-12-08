@@ -62,7 +62,7 @@ jobs:
     if: needs.prerelease-check.outputs.new-release-published == 'true'
     steps:
       - name: checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up JDK
         uses: open-turo/action-setup-tools@v3
