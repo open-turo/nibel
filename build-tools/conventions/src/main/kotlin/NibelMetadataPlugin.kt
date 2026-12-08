@@ -6,7 +6,7 @@ class NibelMetadataPlugin : NibelConventionPlugin({})
 object NibelMetadata {
     const val MIN_SDK = 24
     const val TARGET_SDK = 35
-    const val COMPILE_SDK = 35
+    const val COMPILE_SDK = 37
 
     val JAVA_VERSION = JavaVersion.VERSION_11
 

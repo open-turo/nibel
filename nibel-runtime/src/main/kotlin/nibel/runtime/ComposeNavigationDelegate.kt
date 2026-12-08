@@ -1,6 +1,7 @@
 package nibel.runtime
 
 import android.os.Parcelable
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -8,7 +9,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.currentCompositionLocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalContext
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
@@ -29,7 +29,7 @@ open class ComposeNavigationDelegate : NavigationDelegate<NavigationControllerAr
 
     @Composable
     override fun rememberNavigationController(args: NavigationControllerArgs): NavigationController {
-        val activity = LocalContext.current as FragmentActivity
+        val activity = LocalActivity.current as FragmentActivity
         val onBackPressedDispatcher =
             LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
 
