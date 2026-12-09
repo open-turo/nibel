@@ -605,6 +605,142 @@ class NavigateForResultTest {
 
     // endregion
 
+    // region Screens added over a caller that stays started
+
+    @Test
+    fun addedRootScreenClosesItselfWhenItsCallerHandlesBack() {
+        showComposeCaller()
+        onUi { TestHost.callerInterceptsBack = true }
+        openAddedFragmentPicker()
+
+        onUi { TestHost.pickerNavigator.setResultAndNavigateBack(a) }
+
+        idle()
+        composeRule.onNodeWithText("Test fragment picker").assertDoesNotExist()
+        assertShown("Test caller")
+        assertEquals(listOf(a), TestHost.callerResults)
+        assertEquals(0, TestHost.callerBackPresses)
+    }
+
+    @Test
+    fun repeatedResultFromAnAddedRootScreenPopsOnlyIt() {
+        showFragmentCaller("base")
+        onUi {
+            composeRule.activity.supportFragmentManager.commit {
+                replace(android.R.id.content, TestCallerScreenEntry.newInstance().fragment)
+                addToBackStack(null)
+            }
+        }
+        assertShown("Test caller")
+        openAddedFragmentPicker()
+
+        onUi {
+            TestHost.pickerNavigator.setResultAndNavigateBack(a)
+            // The pop above hasn't run yet, so the picker is still shown.
+            TestHost.pickerNavigator.setResultAndNavigateBack(b)
+        }
+
+        assertShown("Test caller")
+        assertEquals(listOf(a), TestHost.callerResults)
+    }
+
+    @Test
+    fun lateResultFromARemovedPickerIsIgnored() {
+        showFragmentCaller("first")
+        val caller = TestHost.fragmentCallers.getValue("first")
+        val fragmentManager = composeRule.activity.supportFragmentManager
+        onUi {
+            val picker = caller.launcher.prepareFragment(ResultEntry(FragmentEntry(TestPlainPickerFragment())))
+            fragmentManager.commit {
+                add(android.R.id.content, picker)
+                addToBackStack(null)
+            }
+        }
+        idle()
+        val first = TestHost.plainPicker!!
+        onUi {
+            first.setNibelResult(a)
+            fragmentManager.popBackStack()
+        }
+        idle()
+        onUi {
+            val next = caller.launcher.prepareFragment(ResultEntry(FragmentEntry(TestPlainPickerFragment())))
+            fragmentManager.commit {
+                add(android.R.id.content, next)
+                addToBackStack(null)
+            }
+        }
+        idle()
+
+        // A late call from the first picker, for example from a callback that outlived it. It used
+        // to throw, because the fragment is no longer attached.
+        onUi { first.setNibelResult(b) }
+
+        idle()
+        assertEquals(listOf(a), TestHost.fragmentCallerResults["first"])
+    }
+
+    @Test
+    fun replacingRootScreenStillRunsItsOwnBackHandling() {
+        showFragmentCaller("first")
+        onUi { TestHost.interceptBack = true }
+        openFragmentPickerFrom("first")
+
+        onUi { TestHost.pickerNavigator.cancelResultAndNavigateBack() }
+        // Its own back handler, for example a discard confirmation, took the back.
+        assertShown("Test fragment picker")
+        onUi { TestHost.pickerNavigator.setResultAndNavigateBack(a) }
+
+        assertViewShown("Test fragment caller first")
+        assertEquals(listOf(a), TestHost.fragmentCallerResults["first"])
+    }
+
+    @Test
+    fun embeddedScreenNeitherReturnsNorClosesTheFragmentAroundIt() {
+        showFragmentCaller("first")
+        onUi {
+            val caller = TestHost.fragmentCallers.getValue("first")
+            val picker = caller.launcher.prepareFragment(ResultEntry(TestFragmentPickerScreenEntry.newInstance()))
+            composeRule.activity.supportFragmentManager.commit {
+                add(android.R.id.content, picker)
+                addToBackStack(null)
+            }
+        }
+        assertShown("Test fragment picker")
+        onUi { TestHost.pickerNavigator.navigateTo(TestEmbeddingScreenEntry.newInstance()) }
+        assertShown("Test embedded")
+
+        onUi { TestHost.embeddedNavigator.setResultAndNavigateBack(a) }
+
+        // A plain back: the picker shows its root again and nothing reached the caller.
+        assertShown("Test fragment picker")
+        assertEquals(null, TestHost.fragmentCallerResults["first"])
+    }
+
+    @Test
+    fun detachedFragmentStillReturns() {
+        showFragmentCaller("first")
+        val fragmentManager = composeRule.activity.supportFragmentManager
+        onUi {
+            val caller = TestHost.fragmentCallers.getValue("first")
+            val picker = caller.launcher.prepareFragment(ResultEntry(FragmentEntry(TestPlainPickerFragment())))
+            fragmentManager.commit {
+                add(android.R.id.content, picker)
+                addToBackStack(null)
+            }
+        }
+        idle()
+        val picker = TestHost.plainPicker!!
+        onUi { fragmentManager.commitNow { detach(picker) } }
+
+        onUi { picker.setNibelResult(a) }
+
+        idle()
+        assertEquals(listOf(a), TestHost.fragmentCallerResults["first"])
+    }
+
+    // endregion
+
     private fun showComposeCaller() {
         show(TestCallerScreenEntry.newInstance().fragment)
         assertShown("Test caller")
@@ -613,6 +749,18 @@ class NavigateForResultTest {
     private fun showFragmentCaller(name: String) {
         show(TestFragmentCaller.newInstance(name))
         assertViewShown("Test fragment caller $name")
+    }
+
+    /** Opens the fragment picker over the compose caller, which stays started behind it. */
+    private fun openAddedFragmentPicker() {
+        onUi {
+            TestHost.callerNavigator.navigateForResult(
+                ResultEntry(TestFragmentPickerScreenEntry.newInstance()),
+                TestHost.callerLauncher,
+                fragmentSpec = FragmentTransactionSpec(replace = false),
+            )
+        }
+        assertShown("Test fragment picker")
     }
 
     private fun openComposePicker() {
