@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import nibel.annotations.ImplementationType
 import nibel.annotations.UiEntry
 import nibel.annotations.UiExternalEntry
@@ -36,17 +38,35 @@ abstract class ComposableFragment : Fragment() {
         val args = arguments?.get(Nibel.argsKey) as? Parcelable?
 
         setContent {
-            Nibel.RootDelegate.Content {
-                CompositionLocalProvider(
-                    LocalImplementationType provides ImplementationType.Fragment,
-                    LocalRootResultTarget provides ResultTarget.from(arguments),
-                    LocalHostFragment provides this@ComposableFragment,
-                ) {
-                    Nibel.NavigationDelegate.Content(rootArgs = args) {
-                        ComposableContent()
+            ProvideNavigationEventDispatcherOwner {
+                Nibel.RootDelegate.Content {
+                    CompositionLocalProvider(
+                        LocalImplementationType provides ImplementationType.Fragment,
+                        LocalRootResultTarget provides ResultTarget.from(arguments),
+                        LocalHostFragment provides this@ComposableFragment,
+                    ) {
+                        Nibel.NavigationDelegate.Content(rootArgs = args) {
+                            ComposableContent()
+                        }
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Navigation Compose looks up a [NavigationEventDispatcherOwner] in the view tree. The activity
+     * registers itself there only when its own `setContentView` runs, so a fragment added straight
+     * to `android.R.id.content` would find none. Fall back to the activity in that case.
+     */
+    @Composable
+    private fun ProvideNavigationEventDispatcherOwner(content: @Composable () -> Unit) {
+        val owner = LocalNavigationEventDispatcherOwner.current
+            ?: requireActivity() as? NavigationEventDispatcherOwner
+        if (owner == null) {
+            content()
+        } else {
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides owner, content = content)
         }
     }
 }
