@@ -1,5 +1,5 @@
 [versions]
-nibel = "2.1.4"
+nibel = "3.0.0"
 androidGradlePlugin = "9.1.0"
 kotlin = "2.3.0"
 ksp = "2.3.6"
