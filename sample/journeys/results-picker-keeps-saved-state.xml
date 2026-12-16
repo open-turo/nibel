@@ -1,0 +1,24 @@
+<journey name="Compose screen keeps its saved state">
+  <description>
+    A compose screen opened over another compose screen keeps its rememberSaveable state through
+    configuration changes and process death. The color picker's "Nested result" is that state.
+  </description>
+  <actions>
+    <action>Tap "Results Demo (type.fragment, internal)"</action>
+    <action>Verify that "Results Demo" is shown</action>
+    <action>Tap "Pick color (compose → compose)"</action>
+    <action>Verify that "Picker level: 1" and "Nested result: none" are shown</action>
+    <action>Tap "Open nested picker"</action>
+    <action>Verify that "Picker level: 2" is shown</action>
+    <action>Tap "Pick Green"</action>
+    <action>Verify that "Picker level: 1" and "Nested result: Green" are shown</action>
+    <action>Turn dark mode on</action>
+    <action>Verify that "Picker level: 1" and "Nested result: Green" are shown</action>
+    <action>Turn dark mode off</action>
+    <action>Verify that "Picker level: 1" and "Nested result: Green" are shown</action>
+    <action>Restart the app process</action>
+    <action>Verify that "Picker level: 1" and "Nested result: Green" are shown</action>
+    <action>Tap "Pick Red"</action>
+    <action>Verify that "Results Demo" and "Last result: Red" are shown</action>
+  </actions>
+</journey>
