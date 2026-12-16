@@ -43,6 +43,7 @@ abstract class ComposableFragment : Fragment() {
                     CompositionLocalProvider(
                         LocalImplementationType provides ImplementationType.Fragment,
                         LocalRootResultTarget provides ResultTarget.from(arguments),
+                        LocalHostFragment provides this@ComposableFragment,
                     ) {
                         Nibel.NavigationDelegate.Content(rootArgs = args) {
                             ComposableContent()

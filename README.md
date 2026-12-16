@@ -322,6 +322,8 @@ The caller also receives `null` when the screen is closed any other way, for exa
 
 Calls made once the screen was closed, for example a second tap while it animates out, are ignored, so they can't reach the caller of the screen below. This needs each screen to get its own `NibelNavigationController` from the navigation delegate, as the default delegate does. A controller that a custom delegate shares between screens, or wraps in another `NavigationController`, returns from the screen on top when it's called.
 
+The root screen of a fragment added over a caller that stays started, for example with `FragmentTransactionSpec(replace = false)`, closes by popping the fragment's back stack entry. It doesn't go through the back dispatcher, where the caller's own back handling could take the back first and leave the screen open. Every other screen navigates back, so its own back handling, such as a discard confirmation, still runs. A controller subclass can override `closeScreen()` to close differently.
+
 ### Multi-module results
 
 A destination declares the result type of its screen with `DestinationWithResult`, combined with `DestinationWithNoArgs` or `DestinationWithArgs`.
@@ -360,6 +362,8 @@ Fragments return their result with `setNibelResult`, then navigate back themselv
 setNibelResult(ColorResult("Blue")) // or setNibelResult(null) to cancel
 requireActivity().onBackPressedDispatcher.onBackPressed()
 ```
+
+Until the fragment closes, the last result it sends wins. Calls made once it's being removed, for example from its exit animation, are ignored. A fragment added over a caller that handles back itself should pop its own back stack entry instead of going through the back dispatcher.
 
 A fragment annotated with `@LegacyEntry(result = ...)` gets a `newInstanceForResult` factory. Any other fragment can be opened for a result by wrapping it with its result type:
 

@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.os.Bundle
 import android.os.Parcelable
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -141,10 +142,19 @@ internal fun ResultLauncher<*>.attachTo(entry: FragmentEntry) {
  * Sends [result] to the caller of this fragment if it was opened for a result, or a cancellation if
  * [result] is `null`. Doesn't navigate back. Does nothing if the fragment wasn't opened for a result.
  *
+ * Calls made once the fragment is being removed or after it was destroyed, for example from its
+ * exit animation or a callback that outlived it, are ignored, so they can't replace the result the
+ * caller hasn't received yet or reach the caller's next request. Until then, the last result sent
+ * wins. A detached fragment still returns.
+ *
  * @throws IllegalArgumentException if [result] isn't of the type the caller expects.
  */
 fun Fragment.setNibelResult(result: Parcelable?) {
     val target = ResultTarget.from(arguments) ?: return
+    if (isRemoving || activity == null) {
+        Log.w("Nibel", "Ignored a result from ${javaClass.name}, which is being removed or isn't attached.")
+        return
+    }
     requireActivity().supportFragmentManager.sendResult(target, result)
 }
 

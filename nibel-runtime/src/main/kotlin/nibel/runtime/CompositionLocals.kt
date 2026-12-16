@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.fragment.app.Fragment
 import androidx.navigation.NavBackStackEntry
 import nibel.annotations.ImplementationType
 
@@ -50,8 +51,9 @@ internal fun ScreenContent(backStackEntry: NavBackStackEntry, content: @Composab
         CompositionLocalProvider(LocalArgs provides args, content = content)
     } else {
         val controller = rememberController()
+        val hostFragment = LocalHostFragment.current
         if (controller is NibelNavigationController) {
-            SideEffect { controller.bindTo(backStackEntry) }
+            SideEffect { controller.bindTo(backStackEntry, hostFragment) }
         }
         CompositionLocalProvider(
             LocalNavigationController provides controller,
@@ -65,5 +67,13 @@ internal fun ScreenContent(backStackEntry: NavBackStackEntry, content: @Composab
  * Result target of a [ComposableFragment] opened for a result, handed to its root compose screen.
  */
 internal val LocalRootResultTarget = compositionLocalOf<ResultTarget?> {
+    null
+}
+
+/**
+ * The [ComposableFragment] that hosts the current Nibel `NavHost`, if any. Its root screen returns
+ * through it and closes it.
+ */
+internal val LocalHostFragment = compositionLocalOf<Fragment?> {
     null
 }

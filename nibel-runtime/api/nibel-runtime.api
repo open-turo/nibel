@@ -196,6 +196,7 @@ public class nibel/runtime/NibelNavigationController : nibel/runtime/NavigationC
 	public fun <init> (Landroidx/navigation/NavController;Landroidx/fragment/app/FragmentManager;Landroidx/activity/OnBackPressedDispatcher;Lnibel/runtime/ExploredEntriesRegistry;Lnibel/runtime/FragmentSpec;Lnibel/runtime/ComposeSpec;)V
 	public synthetic fun <init> (Landroidx/navigation/NavController;Landroidx/fragment/app/FragmentManager;Landroidx/activity/OnBackPressedDispatcher;Lnibel/runtime/ExploredEntriesRegistry;Lnibel/runtime/FragmentSpec;Lnibel/runtime/ComposeSpec;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun cancelResultAndNavigateBack ()V
+	protected fun closeScreen ()V
 	protected final fun getComposeNavigationContext ()Lnibel/runtime/ComposeNavigationContext;
 	public final fun getExploredEntries ()Lnibel/runtime/ExploredEntriesRegistry;
 	public final fun getFragmentManager ()Landroidx/fragment/app/FragmentManager;
