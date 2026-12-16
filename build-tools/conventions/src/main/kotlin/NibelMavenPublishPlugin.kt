@@ -1,6 +1,7 @@
 import com.turo.nibel.buildtools.NibelConventionPlugin
 import com.turo.nibel.buildtools.libs
 import com.turo.nibel.buildtools.mavenPublishing
+import org.gradle.api.Project
 
 class NibelMavenPublishPlugin : NibelConventionPlugin({
     with(pluginManager) {
@@ -12,7 +13,7 @@ class NibelMavenPublishPlugin : NibelConventionPlugin({
         coordinates(
             groupId = NibelMetadata.ARTIFACT_GROUP,
             artifactId = project.name,
-            version = version
+            version = publishedVersion(version)
         )
 
         pom {
@@ -41,15 +42,32 @@ class NibelMavenPublishPlugin : NibelConventionPlugin({
             }
         }
 
-        // SonatypeHost was removed in vanniktech 0.34.0; Central Portal is now the
-        // only supported host. Read mavenCentralAutomaticPublishing from gradle.properties
-        // to preserve the existing behaviour (currently true = auto-release after upload).
-        val automaticRelease = (project.findProperty("mavenCentralAutomaticPublishing") as String?)
-            ?.toBoolean() ?: false
-        publishToMavenCentral(automaticRelease = automaticRelease)
+        // Maven Central is only set up when asked for, by the release workflow's "Publish to
+        // Maven Central" job and the prerelease workflow. Otherwise `publish`, which
+        // semantic-release runs for releases, would upload to Central too.
+        if (project.booleanProperty("nibelPublishToMavenCentral")) {
+            // SonatypeHost was removed in vanniktech 0.34.0; Central Portal is now the only
+            // supported host. A -SNAPSHOT version goes to the Central Portal snapshot repository
+            // instead of being released. mavenCentralAutomaticPublishing in gradle.properties
+            // (true) releases any other version once it's uploaded.
+            publishToMavenCentral(automaticRelease = project.booleanProperty("mavenCentralAutomaticPublishing"))
+        }
         val signingKey = project.findProperty("signingInMemoryKey") as String?
         if (!signingKey.isNullOrBlank()) {
             signAllPublications()
         }
     }
 })
+
+private fun Project.booleanProperty(name: String): Boolean =
+    (findProperty(name) as String?)?.toBoolean() ?: false
+
+/**
+ * Prerelease versions, such as `3.2.0-pr-77.240.1.1`, are published as snapshots
+ * (`3.2.0-pr-77.240.1.1-SNAPSHOT`). Snapshots stay out of Maven Central's releases: they go to the
+ * Central Portal snapshot repository, which removes them after a while. Only the coordinates
+ * change. The project version stays as semantic-release wrote it, because semantic-release checks
+ * it.
+ */
+private fun publishedVersion(version: String): String =
+    if (version.contains('-') && !version.endsWith("-SNAPSHOT")) "$version-SNAPSHOT" else version
