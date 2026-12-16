@@ -8,16 +8,26 @@
   "prConcurrentLimit": 15,
   "packageRules": [
     {
+      "description": "Kotlin toolchain: these must move together. kctfork is built against one Kotlin and KSP version, so it can't be updated on its own.",
       "groupName": "kotlin",
-      "matchPackageNames": ["/androidx.compose.compiler:compiler/"]
+      "matchPackageNames": [
+        "/^org\\.jetbrains\\.kotlin[.:]/",
+        "/^androidx\\.compose\\.compiler:compiler/",
+        "/^com\\.google\\.devtools\\.ksp/",
+        "/^dev\\.zacsweers\\.kctfork:/"
+      ],
+      "separateMinorPatch": true
     },
     {
-      "groupName": "kotlin",
-      "matchPackageNames": ["/org.jetbrains.kotlin.*/"]
-    },
-    {
-      "groupName": "kotlin",
-      "matchPackageNames": ["/com.google.devtools.ksp/"]
+      "description": "A Kotlin minor update raises the Kotlin version apps using nibel need. Hold it on the Dependency Dashboard until the apps using nibel are on that Kotlin. Patch updates still open PRs on their own.",
+      "matchPackageNames": [
+        "/^org\\.jetbrains\\.kotlin[.:]/",
+        "/^androidx\\.compose\\.compiler:compiler/",
+        "/^com\\.google\\.devtools\\.ksp/",
+        "/^dev\\.zacsweers\\.kctfork:/"
+      ],
+      "matchUpdateTypes": ["minor", "major"],
+      "dependencyDashboardApproval": true
     }
   ]
 }

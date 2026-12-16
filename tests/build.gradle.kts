@@ -10,7 +10,7 @@ android {
 }
 
 dependencies {
-    ksp(projects.nibelCompiler)
+    kspTest(projects.nibelCompiler)
     implementation(libs.androidx.fragment)
     implementation(libs.androidx.compose.navigation)
     implementation(projects.nibelRuntime)
