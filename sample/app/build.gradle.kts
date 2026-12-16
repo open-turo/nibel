@@ -42,3 +42,12 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     kspAndroidTest(libs.nibel.compiler)
 }
+
+// Dagger 2.61 bundles kotlin-metadata-jvm 2.4.x, which can't read Kotlin 2.5 metadata.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(libs.versions.kotlin.get())
+        }
+    }
+}
