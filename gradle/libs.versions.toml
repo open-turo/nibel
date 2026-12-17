@@ -56,7 +56,7 @@ androidx-test-espresso = "androidx.test.espresso:espresso-core:3.7.0"
 androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 # kctfork must match the Kotlin compiler version.
-kctfork-ksp = "dev.zacsweers.kctfork:ksp:0.12.1"
+kctfork-ksp = "dev.zacsweers.kctfork:ksp:0.16.0"
 # ===== Gradle plugins =====
 gradlePlugin-android = { module = "com.android.tools.build:gradle", version.ref = "androidGradlePlugin" }
 gradlePlugin-android-api = { module = "com.android.tools.build:gradle-api", version.ref = "androidGradlePlugin" }
