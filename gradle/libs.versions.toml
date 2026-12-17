@@ -1,8 +1,8 @@
 [versions]
 nibel = "3.0.0"
 androidGradlePlugin = "9.1.0"
-kotlin = "2.3.0"
-ksp = "2.3.6"
+kotlin = "2.5.0"
+ksp = "2.3.16"
 autoService = "1.1.1"
 autoServiceKsp = "1.2.0"
 dagger = "2.61"
